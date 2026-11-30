@@ -24,6 +24,11 @@
  * @brief MPI Abortation wrapper
  * @param[in] errorcode Error code to exit with
  */
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+_Noreturn
+#elif defined(__GNUC__)
+__attribute__((noreturn))
+#endif
 void StdFace_exit(int errorcode);
 
 /**

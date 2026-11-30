@@ -134,6 +134,10 @@ static void PrintCalcMod(struct StdIntList *StdI)
     if (StdI->lGC == 0)iCalcModel = 7;
     else iCalcModel = 8;
   }/*if (strcmp(StdI->model, "spinlessfermion") == 0)*/
+  else {
+    fprintf(stderr, "Error: unsupported model in CalcMod: %s.\n", StdI->model);
+    StdFace_exit(-1);
+  }
   /*
   Restart
   */
@@ -1828,7 +1832,7 @@ static void Print1Green(struct StdIntList *StdI)
   FILE *fp;
   int ngreen, igreen, store, xkondo;
   int isite, jsite, ispin, jspin, SiMax, SjMax, isite2;
-  int **greenindx;
+  int **greenindx = NULL;
   /*
    Set Indices of correlation functions
   */
@@ -1948,7 +1952,7 @@ static void Print2Green(struct StdIntList *StdI) {
   int site1, site2, site3, site4, site1k;
   int spin1, spin2, spin3, spin4;
   int S1Max, S2Max, S3Max, S4Max;
-  int **greenindx;
+  int **greenindx = NULL;
   /*
    Set Indices of correlation functions
   */

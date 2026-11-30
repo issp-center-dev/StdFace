@@ -818,12 +818,13 @@ void StdFace_Wannier90(
   struct StdIntList *StdI
 )
 {
+  const int spin_model = strcmp(StdI->model, "spin") == 0;
   int isite, jsite, ispin, ntransMax, nintrMax;
   int iL, iW, iH, kCell, it, ii;
   double Jtmp[3][3] = { {0.0} };
   FILE *fp;
   double complex Cphase, DenMat0;
-  double dR[3], *Uspin;
+  double dR[3], *Uspin = NULL;
   int NtUJ[3];
   double complex **tUJ;
   struct W90Density DenMat = {{0, 0, 0}, {0, 0, 0}, 0, NULL};
@@ -971,14 +972,14 @@ void StdFace_Wannier90(
   StdFace_PrintVal_d("Gamma_y", &StdI->Gamma_y, 0.0);
   StdFace_NotUsed_d("U", StdI->U);
   /**/
-  if (strcmp(StdI->model, "spin") == 0 ) {
+  if (spin_model) {
     StdFace_PrintVal_i("2S", &StdI->S2, 1);
   }/*if (strcmp(StdI->model, "spin") == 0 )*/
   else if (strcmp(StdI->model, "hubbard") == 0) {
     StdFace_PrintVal_d("mu", &StdI->mu, 0.0);
   }
   else{
-    printf("wannier + Kondo is not available !\n");
+    fprintf(stderr, "Error: Wannier90 requires a spin or Hubbard model.\n");
     StdFace_exit(-1);
   }/*if (model != "spin")*/
   fprintf(stdout, "\n  @ Numerical conditions\n\n");
@@ -989,19 +990,19 @@ void StdFace_Wannier90(
   StdI->nsite = StdI->NsiteUC * StdI->NCell;
   StdI->locspinflag = (int *)malloc(sizeof(int) * StdI->nsite);
   /**/
-  if(strcmp(StdI->model, "spin") == 0 )
+  if (spin_model)
     for (isite = 0; isite < StdI->nsite; isite++) StdI->locspinflag[isite] = StdI->S2;
-  else if(strcmp(StdI->model, "hubbard") == 0 )
+  else
     for (isite = 0; isite < StdI->nsite; isite++) StdI->locspinflag[isite] = 0;
   /**@brief
   (4) Compute the upper limit of the number of Transfer & Interaction and malloc them.
   */
-  if (strcmp(StdI->model, "spin") == 0 ) {
+  if (spin_model) {
     ntransMax = StdI->nsite * (StdI->S2 + 1/*h*/ + 2 * StdI->S2/*Gamma*/);
     nintrMax = StdI->NCell * (StdI->NsiteUC/*D*/ + NtUJ[0]/*J*/ + NtUJ[1] + NtUJ[2])
       * (3 * StdI->S2 + 1) * (3 * StdI->S2 + StdI->NsiteUC);
   }
-  else if (strcmp(StdI->model, "hubbard") == 0) {
+  else {
     ntransMax = StdI->NCell * 2/*spin*/ * (2 * StdI->NsiteUC/*mu+h+Gamma*/ + NtUJ[0] * 2/*t*/
       + NtUJ[1] * 2 * 3/*DC(U)*/ + NtUJ[2] * 2 * 2/*DC(J)*/);
     nintrMax = StdI->NCell * (NtUJ[1] + NtUJ[2] + StdI->NsiteUC);
@@ -1011,15 +1012,19 @@ void StdFace_Wannier90(
   /**@brief
   (4.5) For spin system, compute super exchange interaction.
   */
-  if (strcmp(StdI->model, "spin") == 0) {
+  if (spin_model) {
     Uspin = (double *)malloc(sizeof(double) * StdI->NsiteUC);
+    if (Uspin == NULL) {
+      fprintf(stderr, "Error: could not allocate on-site U values for Wannier90.\n");
+      StdFace_exit(-1);
+    }
     /* An orbital may have no on-site U after the input cutoffs. */
     for (isite = 0; isite < StdI->NsiteUC; isite++) Uspin[isite] = NAN;
     for (it = 0; it < NtUJ[1]; it++)
       if (tUJindx[1][it][0] == 0 && tUJindx[1][it][1] == 0 && tUJindx[1][it][2] == 0
         && tUJindx[1][it][3] == tUJindx[1][it][4])
         Uspin[tUJindx[1][it][3]] = creal(tUJ[1][it]);
-  }/*if (strcmp(StdI->model, "spin") == 0)*/
+  }/*if (spin_model)*/
   /**@brief
   (5) Set Transfer & Interaction
   */
@@ -1031,11 +1036,11 @@ void StdFace_Wannier90(
     /*
      Local term 1
     */
-    if (strcmp(StdI->model, "spin") == 0) {
+    if (spin_model) {
       for (isite = StdI->NsiteUC*kCell; isite < StdI->NsiteUC*(kCell + 1); isite++) {
         StdFace_MagField(StdI, StdI->S2, -StdI->h, -StdI->Gamma, -StdI->Gamma_y, isite);
       }
-    }/*if (strcmp(StdI->model, "spin") == 0 )*/
+    }/*if (spin_model)*/
     else {
       for (isite = StdI->NsiteUC*kCell; isite < StdI->NsiteUC*(kCell + 1); isite++) {
         StdFace_HubbardLocal(StdI, StdI->mu, -StdI->h, -StdI->Gamma, -StdI->Gamma_y, 0.0, isite);
@@ -1051,7 +1056,7 @@ void StdFace_Wannier90(
       if (tUJindx[0][it][0] == 0 && tUJindx[0][it][1] == 0 && tUJindx[0][it][2] == 0
         && tUJindx[0][it][3] == tUJindx[0][it][4])
       {
-        if (strcmp(StdI->model, "hubbard") == 0) {
+        if (!spin_model) {
           isite = StdI->NsiteUC*kCell + tUJindx[0][it][3];
           for (ispin = 0; ispin < 2; ispin++) {
             StdI->trans[StdI->ntrans] = -tUJ[0][it];
@@ -1070,7 +1075,7 @@ void StdFace_Wannier90(
         StdFace_FindSite(StdI, iW, iL, iH,
           tUJindx[0][it][0], tUJindx[0][it][1], tUJindx[0][it][2],
           tUJindx[0][it][3], tUJindx[0][it][4], &isite, &jsite, &Cphase, dR);
-        if (strcmp(StdI->model, "spin") == 0) {
+        if (spin_model) {
           double Ui = Uspin[tUJindx[0][it][3]];
           double Uj = Uspin[tUJindx[0][it][4]];
           if (!isfinite(Ui) || !isfinite(Uj) || Ui == 0.0 || Uj == 0.0) {
@@ -1082,7 +1087,7 @@ void StdFace_Wannier90(
             Jtmp[ii][ii] = 2.0 * tUJ[0][it] * conj(tUJ[0][it])
             * (1.0 / Ui + 1.0 / Uj);
           StdFace_GeneralJ(StdI, Jtmp, StdI->S2, StdI->S2, isite, jsite);
-        }/*if (strcmp(StdI->model, "spin") == 0 )*/
+        }/*if (spin_model)*/
         else {
           StdFace_Hopping(StdI, - Cphase * tUJ[0][it], jsite, isite, dR);
         }
@@ -1182,7 +1187,7 @@ void StdFace_Wannier90(
         StdI->HundIndx[StdI->NHund][1] = jsite;
         StdI->NHund += 1;
 
-        if (strcmp(StdI->model, "hubbard") == 0) {
+        if (!spin_model) {
           StdI->Ex[StdI->NEx] = creal(tUJ[2][it]);
           StdI->ExIndx[StdI->NEx][0] = isite;
           StdI->ExIndx[StdI->NEx][1] = jsite;
@@ -1257,7 +1262,7 @@ void StdFace_Wannier90(
   for (it = 0; it < NtUJ[2]; it++) free(tUJindx[2][it]);
   free(tUJindx[2]);
   free(tUJ[2]); 
-  if (strcmp(StdI->model, "spin") == 0) free(Uspin);
+  free(Uspin);
   free(DenMat.value);
 
   fp = fopen("wan2site.dat", "w");
