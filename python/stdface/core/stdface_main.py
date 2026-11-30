@@ -355,6 +355,8 @@ _SOLVER_RESET_SCALARS: dict[SolverType, list[tuple[str, object]]] = {
         ("Uquench", NaN_d),
         ("ExpandCoef", NaN_i),
         ("NGPU", NaN_i),
+        ("FullDiagSolver", NaN_i),
+        ("ExpecMode", NaN_i),
         ("Scalapack", NaN_i),
     ],
     SolverType.mVMC: [

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import cmath
 import math
+import re
 
 from .stdface_vals import StdIntList, SolverType, NaN_i, UNSET_STRING
 from .param_check import exit_program
@@ -146,6 +147,17 @@ def store_with_check_dup_i(keyword: str, value: str, current: int) -> int:
         _fail_duplicate(keyword)
     # C sscanf("%d") truncates floats like "2.0" -> 2
     return int(float(value))
+
+
+def store_fulldiag_option(keyword: str, value: str, current: int) -> int:
+    """Read the HPhi Solver or ExpecMode enumeration."""
+    maximum = 3 if keyword == "solver" else 2
+    if not re.fullmatch(r"[+-]?[0-9]+", value) or not 0 <= int(value) <= maximum:
+        print(f"Error: {keyword} must be an integer from 0 to {maximum}.")
+        exit_program(-1)
+    if current != NaN_i:
+        _fail_duplicate(keyword)
+    return int(value)
 
 
 def store_with_check_dup_d(keyword: str, value: str, current: float) -> float:
@@ -519,6 +531,8 @@ _HPHI_KEYWORDS: dict[str, tuple] = {
     "vecpotw":         (store_with_check_dup_d, "VecPot", 0, float),
     "2s":              (store_with_check_dup_i,  "S2"),
     "ngpu":            (store_with_check_dup_i,  "NGPU"),
+    "solver":          (store_fulldiag_option,   "FullDiagSolver"),
+    "expecmode":       (store_fulldiag_option,   "ExpecMode"),
     "scalapack":       (store_with_check_dup_i,  "Scalapack"),
 }
 """HPhi-specific keyword → (store_func, field_name[, index, cast]) map."""

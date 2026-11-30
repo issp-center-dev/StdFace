@@ -794,6 +794,8 @@ class StdIntList:
     ExpecInterval: int = 0
     LargeValue: float = 0.0
     NGPU: int = 0
+    FullDiagSolver: int = NaN_i
+    ExpecMode: int = NaN_i
     Scalapack: int = 0
     list_6spin_pair: None = None
     list_6spin_star: None = None

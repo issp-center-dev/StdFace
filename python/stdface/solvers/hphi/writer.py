@@ -228,9 +228,10 @@ def _validate_ngpu_scalapack(StdI: StdIntList) -> None:
     """
     if StdI.NGPU != NaN_i:
         print(f"         NGPU = {StdI.NGPU}")
-        if StdI.NGPU < 1:
+        if StdI.NGPU < 0 or (StdI.NGPU == 0 and StdI.FullDiagSolver == NaN_i):
             print(f"\n ERROR ! NGPU : {StdI.NGPU}")
-            print("         NGPU should be a positive integer.")
+            kind = "positive" if StdI.FullDiagSolver == NaN_i else "nonnegative"
+            print(f"         NGPU should be a {kind} integer.")
             exit_program(-1)
 
     if StdI.Scalapack != NaN_i:
@@ -314,6 +315,10 @@ def _write_calcmod_file(StdI: StdIntList, params: _CalcModParams) -> None:
         fp.write(f"InputHam {params.iInputHam:3d}\n")
         fp.write(f"OutputHam {params.iOutputHam:3d}\n")
         fp.write(f"OutputExVec {params.iOutputExVec:3d}\n")
+        if StdI.FullDiagSolver != NaN_i:
+            fp.write(f"Solver {StdI.FullDiagSolver:3d}\n")
+        if StdI.ExpecMode != NaN_i:
+            fp.write(f"ExpecMode {StdI.ExpecMode:3d}\n")
         if StdI.NGPU != NaN_i:
             fp.write(f"NGPU {StdI.NGPU:3d}\n")
         if StdI.Scalapack != NaN_i:
