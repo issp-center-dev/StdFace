@@ -298,6 +298,8 @@ struct StdIntList {
   FullDiag
   */
   int NGPU;/**<@brief Number of GPU for FullDiag.*/
+  int FullDiagSolver;/**<@brief Explicit HPhi FullDiag backend (Solver).*/
+  int ExpecMode;/**<@brief HPhi FullDiag observable kernel.*/
   int Scalapack;/**<@brief Flag for FullDiag w/ Scalapack.*/
   /*
   Boost

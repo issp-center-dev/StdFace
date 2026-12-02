@@ -1,3 +1,6 @@
+add_test(NAME hphi_fulldiag_options
+  COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/check_fulldiag_options.py $<TARGET_FILE:hphi_dry.out>)
+
 add_test(
   NAME ctpq_spin_kagome
   COMMAND ${CMAKE_SOURCE_DIR}/test/hphi/check.sh ctpq_spin_kagome ${CMAKE_SOURCE_DIR}/test/hphi

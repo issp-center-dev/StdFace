@@ -264,9 +264,10 @@ static void PrintCalcMod(struct StdIntList *StdI)
 
   if(StdI->NGPU != StdI->NaN_i){
     fprintf(stdout, "         NGPU = %d\n", StdI->NGPU);
-    if(StdI->NGPU < 1){
+    if(StdI->NGPU < 0 || (StdI->NGPU == 0 && StdI->FullDiagSolver == StdI->NaN_i)){
       fprintf(stdout, "\n ERROR ! NGPU : %d\n", StdI->NGPU);
-      fprintf(stdout, "         NGPU should be a positive integer.\n");
+      fprintf(stdout, "         NGPU should be a %s integer.\n",
+              StdI->FullDiagSolver == StdI->NaN_i ? "positive" : "nonnegative");
       StdFace_exit(-1);
     }
   }
@@ -302,6 +303,8 @@ static void PrintCalcMod(struct StdIntList *StdI)
   fprintf(fp, "InputHam %3d\n", iInputHam);
   fprintf(fp, "OutputHam %3d\n", iOutputHam);
   fprintf(fp, "OutputExVec %3d\n", iOutputExVec);
+  if (StdI->FullDiagSolver != StdI->NaN_i) fprintf(fp, "Solver %3d\n", StdI->FullDiagSolver);
+  if (StdI->ExpecMode != StdI->NaN_i) fprintf(fp, "ExpecMode %3d\n", StdI->ExpecMode);
   if(StdI->NGPU != StdI->NaN_i){
     fprintf(fp, "NGPU %3d\n", StdI->NGPU);
   }
@@ -1100,6 +1103,8 @@ static void StdFace_ResetVals(struct StdIntList *StdI) {
   StdI->CheckpointInterval = StdI->NaN_i;
   StdI->RestartSourceRanks = StdI->NaN_i;
   StdI->NGPU = StdI->NaN_i;
+  StdI->FullDiagSolver = StdI->NaN_i;
+  StdI->ExpecMode = StdI->NaN_i;
   StdI->Scalapack = StdI->NaN_i;
 #elif defined(_mVMC)
   strcpy(StdI->CParaFileHead, "****\0");
@@ -1287,6 +1292,19 @@ static void StoreWithCheckDup_i(
     sscanf(valuestring, "%d", value);
   }
 }/*static void StoreWithCheckDup_i*/
+
+#if defined(_HPhi)
+static void StoreFullDiagOption(char *keyword, char *text, int maximum, int *value)
+{
+  char *end;
+  long option = strtol(text, &end, 10);
+  if (end == text || *end != '\0' || option < 0 || option > maximum) {
+    fprintf(stderr, "Error: %s must be an integer from 0 to %d.\n", keyword, maximum);
+    StdFace_exit(-1);
+  }
+  StoreWithCheckDup_i(keyword, text, value);
+}
+#endif
 /**
  * @brief Store an input value into the variable (double)
  *
@@ -3082,6 +3100,8 @@ void StdFace_main(
     else if (strcmp(keyword, "vecpotw") == 0) StoreWithCheckDup_d(keyword, value, &StdI->VecPot[0]);
     else if (strcmp(keyword, "2s") == 0) StoreWithCheckDup_i(keyword, value, &StdI->S2);
     else if (strcmp(keyword, "ngpu") == 0) StoreWithCheckDup_i(keyword, value, &StdI->NGPU);
+    else if (strcmp(keyword, "solver") == 0) StoreFullDiagOption(keyword, value, 3, &StdI->FullDiagSolver);
+    else if (strcmp(keyword, "expecmode") == 0) StoreFullDiagOption(keyword, value, 2, &StdI->ExpecMode);
     else if (strcmp(keyword, "scalapack") == 0) StoreWithCheckDup_i(keyword, value, &StdI->Scalapack);
 #elif defined(_mVMC)
     else if (strcmp(keyword, "a0hsub") == 0) StoreWithCheckDup_i(keyword, value, &StdI->boxsub[0][2]);

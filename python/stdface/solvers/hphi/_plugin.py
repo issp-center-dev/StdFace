@@ -9,7 +9,7 @@ from ...plugin import SolverPlugin, register
 from ...core.stdface_vals import StdIntList, SolverType, MethodType, NaN_i, NaN_d
 from ...core.keyword_parser import (
     store_with_check_dup_s, store_with_check_dup_sl,
-    store_with_check_dup_i, store_with_check_dup_d,
+    store_with_check_dup_i, store_with_check_dup_d, store_fulldiag_option,
 )
 from .writer import large_value, print_calc_mod, print_excitation, print_pump
 
@@ -100,6 +100,8 @@ _HPHI_KEYWORDS: dict[str, tuple] = {
     "vecpotw":         (store_with_check_dup_d, "VecPot", 0, float),
     "2s":              (store_with_check_dup_i,  "S2"),
     "ngpu":            (store_with_check_dup_i,  "NGPU"),
+    "solver":          (store_fulldiag_option,   "FullDiagSolver"),
+    "expecmode":       (store_fulldiag_option,   "ExpecMode"),
     "scalapack":       (store_with_check_dup_i,  "Scalapack"),
 }
 
@@ -130,6 +132,8 @@ _RESET_SCALARS: list[tuple[str, object]] = [
     ("Uquench", NaN_d),
     ("ExpandCoef", NaN_i),
     ("NGPU", NaN_i),
+    ("FullDiagSolver", NaN_i),
+    ("ExpecMode", NaN_i),
     ("Scalapack", NaN_i),
 ]
 
