@@ -23,6 +23,7 @@
 #include <complex.h>
 #include <limits.h>
 #include "StdFace_vals.h"
+#include "StdFace_ModelUtil.h"
 #include <string.h>
 #ifdef MPI
 #include <mpi.h>
@@ -945,7 +946,7 @@ void StdFace_FindSite(
   double *dR
 )
 {
-  int iCell, jCell, kCell, ii;
+  int iCell = -1, jCell = -1, kCell, ii;
   int nBox[3], jCellV[3];
   /**/
   dR[0] = - (double)diW + StdI->tau[isiteUC][0] - StdI->tau[jsiteUC][0];
@@ -972,7 +973,12 @@ void StdFace_FindSite(
     {
       iCell = kCell;
     }
-  }/*for (iCell = 0; iCell < StdI->NCell; iCell++)*/
+  }
+  if (iCell < 0 || jCell < 0) {
+    fprintf(stderr, "Error: cell lookup failed for (%d, %d, %d) -> (%d, %d, %d).\n",
+            iW, iL, iH, jCellV[0], jCellV[1], jCellV[2]);
+    StdFace_exit(-1);
+  }
   *isite = iCell * StdI->NsiteUC + isiteUC;
   *jsite = jCell * StdI->NsiteUC + jsiteUC;
   if (strcmp(StdI->model, "kondo") == 0) {
